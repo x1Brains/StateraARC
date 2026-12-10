@@ -26,7 +26,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { encAggregate3, decAggregate3 } from '../scripts/lib/multicall.mjs';
 import zlib from 'node:zlib';
-import { NO_POOL_YET, PINNED, sanitizeToken, type Token } from '../src/lib/rules.ts';
+import { ECOSYSTEM_ADDRS, NO_POOL_YET, PINNED, sanitizeToken, type Token } from '../src/lib/rules.ts';
 import * as Live from '../src/lib/live.ts';
 import * as Board from '../src/lib/board.ts';
 import { indexHolders, indexStats, indexBatch, batchStats, holderCountOf } from './holder-index.ts';
@@ -609,6 +609,10 @@ function launchpadTrading(rows: Token[]) {
 //   thin market cap  — over $100K market cap on less than 1/50 of it in liquidity
 // 2+ = 'high' (kept out of the top lists, red banner on its page), 1 = 'warn'. Volume still counts in every total.
 function redFlags(t: Token, x: Swaps.StoreTokenStats): Token['risk'] {
+  // ⛔ 12-09 (owner: "EURC is the official Arc euro token, it can't have a warning"): official Circle/Arc assets (by ADDRESS, so a
+  // copycat can't qualify) never get a badge. Their market cap is backed off-DEX (Circle reserves), so the thin-cap rule misfired:
+  // EURC $17.4M cap vs $15.7K Arc DEX liquidity, WETH $2.7M vs $9.2K.
+  if (ECOSYSTEM_ADDRS.has(t.address.toLowerCase())) return null;
   const f: string[] = [], px = t.price ?? x.price ?? null, vol = x.volume24h ?? t.volume24h ?? 0;
   if (px != null && x.hi7 != null && x.hi7 > 0 && px <= x.hi7 * 0.25) f.push(`Down ${Math.round((1 - px / x.hi7) * 100)}% from its 7-day high`);
   if (x.liqUsdc != null && x.liqUsdc < 1000 && vol > 5000) f.push(`Only $${Math.round(x.liqUsdc).toLocaleString('en-US')} of USDC left in its pools after $${Math.round(vol).toLocaleString('en-US')} traded today`);
