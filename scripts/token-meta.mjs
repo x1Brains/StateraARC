@@ -63,7 +63,8 @@ if (!snap?.tokens?.length) { console.log('[token-meta] no snapshot'); process.ex
 const st = read(OUT, { asOf: 0, tokens: {} });
 // Tokens worth describing: Circle/Arc core + anything with a real holder base and pool, deepest first.
 const pool = snap.tokens.filter((t) => !t.bad && (t.isEcosystem || ((t.holders ?? 0) >= 50 && (t.liq ?? 0) >= 1000)))
-  .sort((x, y) => (y.liq ?? 0) - (x.liq ?? 0)).slice(0, MAX_TOKENS).map((t) => t.address.toLowerCase());
+  .sort((x, y) => Number(!!y.isEcosystem) - Number(!!x.isEcosystem) || (y.liq ?? 0) - (x.liq ?? 0)) // Circle/Arc core first (ARC has no pool)
+  .slice(0, MAX_TOKENS).map((t) => t.address.toLowerCase());
 const now = Date.now();
 const due = ONLY.length ? ONLY : pool.filter((a) => now - (st.tokens[a]?.at || 0) > RECHECK_MS)
   .sort((x, y) => (st.tokens[x]?.at || 0) - (st.tokens[y]?.at || 0)).slice(0, PER_RUN); // never checked first
