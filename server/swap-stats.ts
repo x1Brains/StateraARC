@@ -3,7 +3,8 @@
 // (Inside the API the 7-day scan blocked every request for ~2 s.)
 import type { DatabaseSync } from 'node:sqlite';
 export interface StoreTokenStats { volume24h?: number; txns24?: number; change1h?: number | null; change24h?: number | null; spark?: number[]; price?: number | null;
-  liq?: number; liqUsdc?: number; liqPools?: number; hi7?: number | null; supply?: number; burned?: number }
+  liq?: number; liqUsdc?: number; liqPools?: number; hi7?: number | null; supply?: number; burned?: number;
+  deepPx?: number | null; deepUsdc?: number } // live price + USDC of the pool holding the most real USDC (reserves, read on chain every 60 s)
 // owner 10-20: "the screener's 1h/24h/volume should be real".
 // Every ~2 min: per token with trades in the last 7 days — 24h USD volume + trade count across its counted pools, and from its
 // busiest pool (7d trade count) the 1h / 24h change and a 7-day sparkline (one close every 4 h). Runs in slices that yield to
@@ -53,12 +54,14 @@ export async function buildTokenStats(d: DatabaseSync): Promise<Map<string, Stor
     // a pile of unsold tokens next to $0 of USDC is not liquidity — nobody can sell into it)
     try {
       const rs = d.prepare('SELECT p.token, r.usdc, r.tok, r.px FROM reserves r JOIN pools p ON p.pid = r.pid WHERE p.ok = 1').all() as { token: string; usdc: number; tok: number; px: number | null }[];
-      const liq = new Map<string, { liq: number; usdc: number; n: number }>();
+      const liq = new Map<string, { liq: number; usdc: number; n: number; deepPx: number | null; deepUsdc: number }>();
       for (const r of rs) {
         const px = r.px ?? map.get(r.token)?.price ?? 0, side = Math.max(0, r.tok) * (isFinite(px) ? px : 0), u = Math.max(0, r.usdc);
-        const g = liq.get(r.token) || { liq: 0, usdc: 0, n: 0 }; g.liq += u + Math.min(side, u * 3); g.usdc += u; g.n++; liq.set(r.token, g);
+        const g = liq.get(r.token) || { liq: 0, usdc: 0, n: 0, deepPx: null, deepUsdc: 0 }; g.liq += u + Math.min(side, u * 3); g.usdc += u; g.n++;
+        if (u > g.deepUsdc && r.px != null && isFinite(r.px) && r.px > 0) { g.deepUsdc = u; g.deepPx = r.px; }
+        liq.set(r.token, g);
       }
-      for (const [tok, g] of liq) { const e = map.get(tok) || {}; map.set(tok, { ...e, liq: g.liq, liqUsdc: g.usdc, liqPools: g.n }); }
+      for (const [tok, g] of liq) { const e = map.get(tok) || {}; map.set(tok, { ...e, liq: g.liq, liqUsdc: g.usdc, liqPools: g.n, deepPx: g.deepPx, deepUsdc: g.deepUsdc }); }
     } catch { /* reserves table not there yet */ }
     try {
       for (const r of d.prepare('SELECT token, total, burned FROM supply').all() as { token: string; total: number; burned: number }[]) {

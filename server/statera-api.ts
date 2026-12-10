@@ -152,6 +152,12 @@ function rebuild() {
     // busiest pool traded $1K+ today takes its price from that pool's last trade (swap store). Quieter tokens keep the
     // on-chain pool read — an old last trade is not a price. A/B on 179 tokens: 167 within 5%, FAZE the big fix.
     if (x.price != null && isFinite(x.price) && x.price > 0 && (x.volume24h ?? 0) >= 1000) t.price = x.price;
+    // 12-09 (owner, Circled: header $0.000287, chart $0.0000255): a QUIET token whose snapshot price came off a side/decoy pool
+    // takes the LIVE price of the pool holding most of its real USDC (reserves, read on chain every 60 s — a pool's price only moves
+    // when it trades, so this is current), but only when the two disagree 2x+ and that pool holds $1K+ and over half its USDC.
+    // A/B 185 such tokens: 178 already agree (untouched); 7 fixed, all shown too HIGH — LONG 16.7x, Circled 11.3x, LOLPAD, BANCOR…
+    else if (x.deepPx != null && (x.deepUsdc ?? 0) >= 1000 && (x.deepUsdc ?? 0) >= 0.5 * (x.liqUsdc ?? 0)
+      && (t.price == null || t.price / x.deepPx >= 2 || t.price / x.deepPx <= 0.5)) t.price = x.deepPx;
     // liquidity = the token's pools' REAL reserves (swap-reserves.ts), never again the V4 "token side × price" estimate
     if (x.liq != null && isFinite(x.liq)) t.liq = x.liq;
     if (x.liqUsdc != null && isFinite(x.liqUsdc)) t.liqUsdc = x.liqUsdc;
