@@ -103,7 +103,7 @@ export default function App() {
   const [err, setErr] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState<SortKey>('liq');
+  const [sort, setSort] = useState<SortKey>('volume'); // 12-09 owner: the board ranks by real trading, not pool size
   const [dir, setDir] = useState<'desc' | 'asc'>('desc');
   const [hideDupes, setHideDupes] = useState(true); // hide counterfeit/duplicate-ticker impersonators
   // The board's rules (thresholds, dup/quality gates, sorting, stats) live in src/lib/board.ts — shared with the VPS API.
@@ -300,7 +300,7 @@ export default function App() {
 
   const go = (p: Page) => { setPage(p); setSelected(null); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const openToken = (addr: string) => { setSelected(addr); setPage('screener'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  const goScreener = (f: Filter = 'all') => { setFilter(f); setSort('liq'); setPage('screener'); setSelected(null); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const goScreener = (f: Filter = 'all') => { setFilter(f); setSort('volume'); setPage('screener'); setSelected(null); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   // Hero "search any token": a contract address opens that token page directly (works for ANY token,
   // even ones not in our list — e.g. V4 launchpad coins). A ticker/name jumps to the best match, else
   // opens the screener pre-filtered so they can pick it.

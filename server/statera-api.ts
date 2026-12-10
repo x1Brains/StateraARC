@@ -326,7 +326,7 @@ http.createServer(async (req, res) => { // async: the /wallet route awaits (09-3
       const q = (u.searchParams.get('q') || '').slice(0, 80);
       const o: Board.BoardQuery = {
         filter: (FILTERS.has(u.searchParams.get('filter') || '') ? u.searchParams.get('filter') : 'all') as Board.Filter,
-        q, sort: (SORTS.has(u.searchParams.get('sort') || '') ? u.searchParams.get('sort') : 'liq') as Board.SortKey,
+        q, sort: (SORTS.has(u.searchParams.get('sort') || '') ? u.searchParams.get('sort') : 'volume') as Board.SortKey, // 12-09 owner: rank by real trading, not pool size
         dir: u.searchParams.get('dir') === 'asc' ? 'asc' : 'desc',
         hideDupes: u.searchParams.get('dups') !== '1', showInactive: u.searchParams.get('inactive') === '1',
       };

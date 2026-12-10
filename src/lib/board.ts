@@ -130,11 +130,11 @@ export function boardRows(tokens: Token[], ix: BoardIndex, o: BoardQuery): Token
     : (t as any)[o.sort]) ?? null; // liq | mcap | holders | price
   return [...r].sort((a, b) => {
     if (o.sort === 'name') { const c = a.name.localeCompare(b.name); return o.dir === 'asc' ? c : -c; }
-    const av = val(a), bv = val(b);
-    if (av == null && bv == null) return 0;
+    const av = val(a), bv = val(b), byLiqTie = (b.liq ?? -1) - (a.liq ?? -1); // 12-09: ties (e.g. many $0-volume days) fall back to liquidity
+    if (av == null && bv == null) return byLiqTie;
     if (av == null) return 1;   // nulls last, regardless of direction
     if (bv == null) return -1;
-    return o.dir === 'desc' ? bv - av : av - bv;
+    return (o.dir === 'desc' ? bv - av : av - bv) || byLiqTie;
   });
 }
 
