@@ -419,7 +419,8 @@ async function poolStats(token, pool) {
   // "Circle Inu", "DogInCircle", "USDC Bull". Every fake from the owner's screenshots still matches this narrower rule.)
   const IMPOSTOR_SYM = /^(usdc|usdt|eurc|usyc|cirbtc|crcl|weth|wbtc|dai|usd)$/i;
   const IMPOSTOR_NAME = /^\s*(usd coin|circle internet|circle wrapped|euro coin|us yield coin|tether|wrapped ether|wrapped bitcoin)/i;
-  const BLOCKED = new Set(['0x33402a71caf3ebde88e27c7b94c161941ae0d039']); // CINU 11-01
+  // ⛔ keep in step with BLOCKED in src/lib/rules.ts (12-09: ARK, MARCO, MEMESPAD — see the reasons there)
+  const BLOCKED = new Set(['0x33402a71caf3ebde88e27c7b94c161941ae0d039', '0xc1347b8f2b79af2f150d26f350eb974cd7dab6f3', '0x30eb6f2878f60ba0ed6418bfe7cadcd0f475a265', '0x0bb3befba323578dad33efb6356c69b557787777']); // CINU 11-01
   let scrubbed = 0;
   for (const t of map.values()) {
     const pinned = PINNED.has(t.address) || t.isEcosystem; const before = JSON.stringify([t.price, t.liq, t.mcap, t.volume24h]);

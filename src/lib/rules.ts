@@ -135,7 +135,14 @@ const IMPOSTOR_NAME = /^\s*(usd coin|circle internet|circle wrapped|euro coin|us
 const PRICE_MAX = 1e6, LIQ_MAX = 5e7, MCAP_MAX = 5e8;
 const THIN_PRICE = 100, THIN_LIQ = 1000, THIN_MCAP_X = 1000;
 // Checked by hand, hidden whatever its pool does next. CINU 11-01: 0.012 tokens left in the pool, $0.50 bot buys pushed it to $7,705.
-const BLOCKED = new Set(['0x33402a71caf3ebde88e27c7b94c161941ae0d039']);
+const BLOCKED = new Set([
+  '0x33402a71caf3ebde88e27c7b94c161941ae0d039',
+  // 12-09 owner audit ("hide the scam ones"): mass-airdrop holder counts with no real market, and the 7777 vanity factory.
+  //   ARK    99,672 holders but only 219 worth >= $0.10, 81% of supply in its own pool, 13 traders in 7 days
+  //   MARCO  42,586 holders, 52 worth >= $0.10, 8 traders in 7 days
+  //   MEMESPAD  ...787777 vanity-address factory (DONTBUY operation), 452 holders (944 a month ago)
+  '0xc1347b8f2b79af2f150d26f350eb974cd7dab6f3', '0x30eb6f2878f60ba0ed6418bfe7cadcd0f475a265', '0x0bb3befba323578dad33efb6356c69b557787777',
+]);
 /** Scrub impossible numbers and flag fakes. Flagged rows (`bad`) are hidden from the screener, dashboard and totals. */
 export function sanitizeToken<T extends Token>(t: T): T & { bad?: string } {
   const pinned = PINNED.has(t.address.toLowerCase()) || t.isEcosystem;
