@@ -43,6 +43,7 @@ export function PremainDetail({ address, seed, ready = true, onBack, onTrade, wa
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [rd, setRd] = useState<RadarTokenDetail | null>(null);
+  const [meta, setMeta] = useState<V2TokenDetail['meta']>(null); // links + about (token-meta.mjs via /detail)
   const [holders, setHolders] = useState<RadarHolder[] | null>(null);
   const [holderCount, setHolderCount] = useState<number | null>(null);
   const [txs, setTxs] = useState<TokenTransfer[] | null>(null);
@@ -108,7 +109,7 @@ export function PremainDetail({ address, seed, ready = true, onBack, onTrade, wa
     // Wait for the list (`ready`, well under a second) so every visitor gets the snapshot's pool.
     if (!ready) return;
     setTradeSum(null); setTxPage(0); setPageRows(null); setBiggest(null);
-    let alive = true; setRd(null); setHolders(null); setHolderCount(null); setTxs(null); setSwaps(null); setOcPool(null); setOcPools(null); setDayStats(null); setBurn(null); setDec(null); setLocks(null); setHoldersOver(null); setChainHolders(null);
+    let alive = true; setRd(null); setMeta(null); setHolders(null); setHolderCount(null); setTxs(null); setSwaps(null); setOcPool(null); setOcPools(null); setDayStats(null); setBurn(null); setDec(null); setLocks(null); setHoldersOver(null); setChainHolders(null);
     // Prime the pool cache from the snapshot so every panel skips the slow ~900k-block pool-discovery scan.
     if (seed && (seed.pool || seed.poolId || seed.v4PoolId || seed.v2Pairs?.length)) primePool(address, { pool: seed.pool, poolId: seed.poolId, usdcIsC0: seed.usdcIsC0, v4PoolId: seed.v4PoolId, v4UsdcIsC0: seed.v4UsdcIsC0, v2Pairs: seed.v2Pairs });
     // 09-29: the chart mounts once `dec` is known — it waited for the whole detail response (up to ~10 s on a cold token)
@@ -143,7 +144,7 @@ export function PremainDetail({ address, seed, ready = true, onBack, onTrade, wa
               if (f.biggest) setBiggest(f.biggest);
             }).catch(() => {});
           }, 10_000);
-          setDec(v.dec);
+          setDec(v.dec); setMeta(v.meta ?? null);
           rdP.then((detail) => { if (alive) setRd(detail); });
           // extended contract details from OUR chain read; arc-scan only if the chain read is missing
           if (v.contract) setD({ symbol: v.contract.symbol || seed?.symbol || '?', name: (v.contract.name || seed?.name || '').trim(),
@@ -452,8 +453,8 @@ export function PremainDetail({ address, seed, ready = true, onBack, onTrade, wa
   const SIG_LABEL: Record<keyof typeof HW, string> = { depth: 'Liquidity Depth', dist: 'Holder Distribution', quality: 'Trading Quality', age: 'Pool Age', vol: 'Stability' };
 
   const socials = [
-    { k: 'Website', u: rd?.website }, { k: 'Twitter', u: rd?.twitter },
-    { k: 'Telegram', u: rd?.telegram }, { k: 'Discord', u: rd?.discord },
+    { k: 'Website', u: rd?.website || meta?.website }, { k: 'Twitter', u: rd?.twitter || meta?.twitter },
+    { k: 'Telegram', u: rd?.telegram || meta?.telegram }, { k: 'Discord', u: rd?.discord || meta?.discord },
   ].filter((s) => s.u) as { k: string; u: string }[];
   const chgClass = (v: number | null) => (v == null ? '' : v >= 0 ? 'up' : 'down');
   const chgTxt = (v: number | null) => (v == null || !isFinite(v) || Math.abs(v) > 1e5 ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(v <= -100 || v >= 100 ? 0 : 1)}%`); // display hard rule
@@ -964,6 +965,11 @@ export function PremainDetail({ address, seed, ready = true, onBack, onTrade, wa
             {burnedPct != null && <div className="ir"><span className="ir-k">Burned</span><span className="ir-v">{burnedPct.toFixed(2)}%</span></div>}
             {rd?.verified && <div className="ir"><span className="ir-k">Verified</span><span className="ir-v" style={{ color: '#4ecb71' }}>Yes</span></div>}
             {warp?.createdAt != null && <div className="ir"><span className="ir-k">Created</span><span className="ir-v">{new Date(warp.createdAt).toLocaleDateString()}</span></div>}
+            {meta?.description && (
+              <div className="ir" style={{ display: 'block' }}><span className="ir-k">About</span>
+                <p title={meta.description} style={{ margin: '6px 0 0', fontSize: 12, lineHeight: 1.5, color: 'var(--white)', opacity: 0.85, textAlign: 'left', wordBreak: 'normal', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{meta.description}</p>
+              </div>
+            )}
             {!!socials.length && (
               <div className="ir"><span className="ir-k">Links</span><span className="ir-v td-socials">
                 {socials.map((s) => <a key={s.k} href={s.u} target="_blank" rel="noreferrer">{s.k} <IconExternal className="i" /></a>)}

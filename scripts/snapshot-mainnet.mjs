@@ -386,15 +386,19 @@ async function poolStats(token, pool) {
   // 290 shown tokens (cirBTC, EURC, CRCL, WETH…) had no logo url.
   const CORE_ICON = { '0x171a4217b86a807a64eb94757db6849fb4bdbaa0': '/coins/BTC.png', '0x128cc466b61f542da60c70e3aa11c10e19b84edb': '/coins/ETH.png', '0xbef5f6d51cb62b58e6a8f77868681825c6fe21c1': '/coins/EURC.svg' };
   const LOGO_DIR = '/root/statera-live/logos';
+  // 12-09: logos from scripts/token-meta.mjs (GeckoTerminal / DexScreener) for tokens no other source has one for — RadarDEX,
+  // which used to supply many of them, is offline. logo-cache.mjs then stores the PNG like any other logo.
+  let META = {}; try { META = JSON.parse(fs.readFileSync('/root/statera-live/token-meta.json', 'utf8')).tokens || {}; } catch { /* no file yet */ }
   for (const t of map.values()) {
     if (CORE_ICON[t.address]) t.iconUrl = CORE_ICON[t.address];
     else if (!t.iconUrl && fs.existsSync(path.join(LOGO_DIR, t.address + '.png'))) t.iconUrl = `/api/logo/${t.address}`;
+    else if (!t.iconUrl && META[t.address]?.img) t.iconUrl = META[t.address].img;
   }
 
   // 3) Circle & Arc core (USDC, cirBTC, WETH, EURC, USYC, ARC) — always present + flagged as ecosystem.
   for (const e of ECO) {
     set(mk({ address: e.address, name: e.name, symbol: e.symbol, iconUrl: e.iconUrl ?? null, price: e.price ?? null, decimals: e.decimals ?? null, isEcosystem: true }));
-    const row = map.get(e.address.toLowerCase()); if (row) { row.isEcosystem = true; if (e.iconUrl && !row.iconUrl) row.iconUrl = e.iconUrl; }
+    const row = map.get(e.address.toLowerCase()); if (row) { row.isEcosystem = true; if (e.iconUrl && !row.iconUrl) row.iconUrl = e.iconUrl; if (!row.iconUrl && META[row.address]?.img) row.iconUrl = META[row.address].img; } // ARC (no pool) only joins here
   }
 
   // 11-03: USDC's market cap = its total supply on Arc (6 decimals) × $1 — it has no pool of its own to price it from.

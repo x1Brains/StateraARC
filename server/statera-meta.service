@@ -1,0 +1,11 @@
+[Unit]
+Description=StateraArc token metadata: logos + links + about for listed tokens (GeckoTerminal, DexScreener)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/statera-repo
+ExecStartPre=/usr/bin/git -C /root/statera-repo pull -q --ff-only origin main
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=200 scripts/token-meta.mjs
+Nice=19
+MemoryMax=250M
+TimeoutStartSec=900

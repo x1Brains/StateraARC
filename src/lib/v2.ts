@@ -56,6 +56,8 @@ export interface V2TokenDetail {
   contract?: { name: string | null; symbol: string | null; decimals: number | null; supply: number | null; deployBlock: number | null; creator: string | null; size: number | null; transfers24h: number | null } | null;
   lookalike?: boolean | null;
   locks?: V2Lock[] | null; holdersOver?: { over: number; total: number | null; minUsd: number; capped: boolean; at: number } | null;
+  // 12-09: logos + info from scripts/token-meta.mjs (GeckoTerminal / DexScreener) — RadarDEX, the old source of links, is offline
+  meta?: { website: string | null; twitter: string | null; telegram: string | null; discord: string | null; description: string | null } | null;
 }
 export interface V2Lock { locker: string; label: string; locked: number; pct: number | null; nextUnlock: number | null; lastUnlock: number | null; parts: { amount: number; unlock: number }[]; expiredNotWithdrawn: number }
 export const v2TokenDetail = (addr: string) => get<V2TokenDetail>(`token/${addr.toLowerCase()}/detail`, 20000)

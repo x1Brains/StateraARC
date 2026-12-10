@@ -42,6 +42,16 @@ import { refreshWhere, whereSummary, whereStats } from './where.ts';
 const PORT = Number(process.env.PORT || 8790);
 const SNAP = process.env.SNAPSHOT_FILE || '/root/statera-live/tokens-snapshot.json';
 const ALIVE_FILE = process.env.ALIVE_FILE || '/root/statera-live/alive.json';
+// 12-09: logos + links + about per token (scripts/token-meta.mjs, statera-meta.timer — GeckoTerminal/DexScreener; RadarDEX is offline).
+// Re-read only when the file changes; the token page gets its entry inside /detail (no extra request).
+const META_FILE = process.env.TOKEN_META || '/root/statera-live/token-meta.json';
+let metaCache: { mtime: number; tokens: Record<string, any> } = { mtime: 0, tokens: {} };
+function tokenMeta(a: string) {
+  try { const m = fs.statSync(META_FILE).mtimeMs; if (m !== metaCache.mtime) metaCache = { mtime: m, tokens: JSON.parse(fs.readFileSync(META_FILE, 'utf8')).tokens || {} }; } catch { return null; }
+  const x = metaCache.tokens[a]; if (!x) return null;
+  const o = { website: x.website || null, twitter: x.twitter || null, telegram: x.telegram || null, discord: x.discord || null, description: x.description || null };
+  return Object.values(o).some(Boolean) ? o : null;
+}
 const KEY_FILE = process.env.KEY_FILE || '/root/holdings-svc/key';
 const RADAR = process.env.RADAR_RELAY || 'http://127.0.0.1:8787';
 const RADAR_KEY_FILE = process.env.RADAR_KEY_FILE || '/root/radar-relay/key';
@@ -353,7 +363,7 @@ http.createServer(async (req, res) => { // async: the /wallet route awaits (09-3
             pools.sort((x, y) => (y.liquidityUsdc || 0) - (x.liquidityUsdc || 0));
           }
           const row = v.byAddr.get(a);
-          send(req, res, 200, JSON.stringify({ ...d, ...(pools ? { ocPools: pools } : {}), ...(big ? { biggest: big } : {}), lookalike: row ? Board.isDupTicker(v.ix, row) : null }), undefined, 15);
+          send(req, res, 200, JSON.stringify({ ...d, ...(pools ? { ocPools: pools } : {}), ...(big ? { biggest: big } : {}), lookalike: row ? Board.isDupTicker(v.ix, row) : null, meta: tokenMeta(a) }), undefined, 15);
         })
         .catch((e) => send(req, res, 502, JSON.stringify({ error: 'detail failed: ' + (e as Error).message }), undefined, 0));
       return;
